@@ -1,6 +1,6 @@
 module test_path
     use testdrive, only : new_unittest, unittest_type, error_type, check, skip_test
-    use stdlib_system, only: join_path, operator(/), split_path, OS_TYPE, OS_WINDOWS
+    use stdlib_system, only: join_path, operator(/), split_path, dir_name, OS_TYPE, OS_WINDOWS
     implicit none
 contains
     !> Collect all exported unit tests
@@ -11,9 +11,20 @@ contains
         testsuite = [ &
             new_unittest('test_join_path', test_join_path), &
             new_unittest('test_join_path_operator', test_join_path_op), &
-            new_unittest('test_split_path', test_split_path) &
+            new_unittest('test_split_path', test_split_path), &
+            new_unittest('test_dir_name', test_dir_name) &
         ]
     end subroutine collect_suite
+
+    subroutine test_dir_name(error)
+        type(error_type), allocatable, intent(out) :: error
+        character(:), allocatable :: dir
+
+        if (OS_TYPE() == OS_WINDOWS) return
+
+        dir = dir_name('data/input.txt')
+        call checkpath(error, 'dir_name', 'data', dir)
+    end subroutine test_dir_name
 
     subroutine checkpath(error, funcname, expected, got)
         type(error_type), allocatable, intent(out) :: error
@@ -130,6 +141,19 @@ contains
             call checkpath(error, 'split_path-tail', 'Alice', tail)
             if (allocated(error)) return
         else
+            ! Relative paths must not gain a trailing separator.
+            call split_path('data/input.txt', head, tail)
+            call checkpath(error, 'split_path-head', 'data', head)
+            if (allocated(error)) return
+            call checkpath(error, 'split_path-tail', 'input.txt', tail)
+            if (allocated(error)) return
+
+            call split_path('../x', head, tail)
+            call checkpath(error, 'split_path-head', '..', head)
+            if (allocated(error)) return
+            call checkpath(error, 'split_path-tail', 'x', tail)
+            if (allocated(error)) return
+
             call split_path('/////', head, tail)
             call checkpath(error, 'split_path-head', '/', head)
             if (allocated(error)) return

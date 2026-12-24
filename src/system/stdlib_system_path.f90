@@ -137,9 +137,11 @@ contains
 
         head = temp(:i-1)
 
-        ! child of a root directory
-        if (scan(head, sep_chars) == 0) then
-            head = head // sep
+        ! Preserve the root separator and Windows drive roots.
+        if (len(head) == 0) then
+            head = sep
+        else if (is_windows .and. len(head) == 2) then
+            if (head(2:2) == ':') head = head // sep
         end if
 
         tail = temp(i+1:)
